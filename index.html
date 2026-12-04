@@ -73,6 +73,15 @@
   li.r .ent span { background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; font-size: 14px; font-variant-numeric: tabular-nums; }
   li.r .ent em { color: var(--muted); font-style: normal; font-size: 14px; }
   li.r .tot { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  li.o { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  li.o .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li.o .amt { font-size: 22px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+  ul.fin { gap: 0; }
+  ul.fin li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+  ul.fin .pos { color: #8fe0a8; font-weight: 700; font-variant-numeric: tabular-nums; }
+  ul.fin .neg { color: #ff9c88; font-weight: 700; font-variant-numeric: tabular-nums; }
+  ul.fin .zero { color: var(--muted); font-variant-numeric: tabular-nums; }
+  button.warn { color: #ffd2c8; }
   ul.log { gap: 0; }
   ul.log li { padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
   ul.log li b { color: var(--ink); font-weight: 600; }
@@ -117,14 +126,22 @@
 
   <!-- ===== Inside a game ===== -->
   <div id="room" hidden>
-    <section class="pot">
+    <section class="pot" id="potCard">
       <div class="coin" aria-hidden="true"></div>
       <div>
         <div class="lbl">Pot</div>
         <div class="num" id="pot">0</div>
       </div>
     </section>
-    <div class="row small"><button id="shareBtn">Share invite link</button></div>
+    <div class="row small" id="shareRow"><button id="shareBtn">Share invite link</button></div>
+
+    <section class="card" id="over" hidden>
+      <h3>Game over</h3>
+      <p class="note" id="overNote"></p>
+      <ul id="owes" style="margin-top:12px"></ul>
+      <h2 style="margin:20px 0 6px">Final result</h2>
+      <ul id="final" class="fin"></ul>
+    </section>
 
     <section class="card" id="join" hidden>
       <label for="name" style="margin-top:0">Your name</label>
@@ -165,11 +182,16 @@
     <ul id="log" class="log"></ul>
     <p class="empty" id="logEmpty" hidden>Nothing yet.</p>
 
-    <h2>This round</h2>
-    <ul id="round"></ul>
-    <p class="empty" id="roundEmpty" hidden>Nobody has put anything in yet.</p>
+    <div id="roundWrap">
+      <h2>This round</h2>
+      <ul id="round"></ul>
+      <p class="empty" id="roundEmpty" hidden>Nobody has put anything in yet.</p>
+    </div>
 
-    <div class="row" style="margin-top:24px"><button class="linkbtn" id="leaveBtn">Switch to another game</button></div>
+    <div class="row" id="endRow" style="margin-top:28px" hidden><button class="warn" id="endBtn"></button></div>
+    <p class="note" id="endNote" hidden>Give the pot to the winner first, then end the game to see who owes whom.</p>
+
+    <div class="row" style="margin-top:20px"><button class="linkbtn" id="leaveBtn">Switch to another game</button></div>
   </div>
 </main>
 <div class="toast" id="toast" hidden></div>
@@ -211,7 +233,9 @@
     bad_start: "Starting coins must be between 1 and 1,000,000,000.",
     bad_amount: "Enter a valid amount.",
     empty_pot: "The pot is empty.",
-    no_player: "That player isn't at the table."
+    no_player: "That player isn't at the table.",
+    game_ended: "This game has ended.",
+    pot_not_empty: "Give the pot to the winner before ending the game."
   };
   function errMsg(e) { return MSG[e && e.code] || "Couldn't reach the game. Check your internet and try again."; }
 
@@ -251,7 +275,7 @@
 
   /* ---------- numbers: everything is worked out from the add-only records ---------- */
   function derive() {
-    var out = { coins: {}, inPot: {}, pot: 0, entries: {}, start: 0 };
+    var out = { coins: {}, inPot: {}, pot: 0, entries: {}, start: 0, net: {} };
     var st = S.state;
     if (!st || !st.game) return out;
     out.start = num(st.game.start_coins);
@@ -268,7 +292,27 @@
     (st.buyins || []).forEach(function (b) { buy[b.player_id] = (buy[b.player_id] || 0) + num(b.amount); });
     (st.players || []).forEach(function (p) {
       out.coins[p.id] = out.start + (buy[p.id] || 0) - (put[p.id] || 0) + (won[p.id] || 0);
+      out.net[p.id] = (won[p.id] || 0) - (put[p.id] || 0);
     });
+    return out;
+  }
+
+  /* who pays whom: biggest debtor pays biggest winner until everyone is even */
+  function settle(net, ps) {
+    var cr = [], de = [], out = [], i = 0, j = 0;
+    ps.forEach(function (p) {
+      var n = num(net[p.id]);
+      if (n > 0) cr.push({ id: p.id, a: n }); else if (n < 0) de.push({ id: p.id, a: -n });
+    });
+    cr.sort(function (a, b) { return b.a - a.a; });
+    de.sort(function (a, b) { return b.a - a.a; });
+    while (i < de.length && j < cr.length) {
+      var amt = Math.min(de[i].a, cr[j].a);
+      out.push({ from: de[i].id, to: cr[j].id, amt: amt });
+      de[i].a -= amt; cr[j].a -= amt;
+      if (de[i].a === 0) i++;
+      if (cr[j].a === 0) j++;
+    }
     return out;
   }
   function players() { return (S.state && S.state.players) || []; }
@@ -294,6 +338,11 @@
   function awardPot(winnerId) {
     if (!S.hostToken) return;
     act("award", { p_code: S.code, p_host_token: S.hostToken, p_winner: winnerId });
+  }
+  function endGame() {
+    if (!S.hostToken) return;
+    if (derive().pot > 0) { toast(MSG.pot_not_empty); return; }
+    act("end_game", { p_code: S.code, p_host_token: S.hostToken });
   }
   function sitDown() {
     var name = $("name").value.trim().slice(0, 20);
@@ -384,13 +433,14 @@
     }
     $("room").hidden = false;
 
-    var d = derive(), ps = players(), pid = myId();
-    status.textContent = ps.length + (ps.length === 1 ? " player" : " players") + (S.hostToken ? " · you're the host" : "");
+    var d = derive(), ps = players(), pid = myId(), ended = !!S.state.game.ended;
+    status.textContent = ended ? "Game over" :
+      ps.length + (ps.length === 1 ? " player" : " players") + (S.hostToken ? " · you're the host" : "");
     $("pot").textContent = fmt(d.pot);
 
-    $("join").hidden = !!pid;
+    $("join").hidden = !!pid || ended;
     $("joinNote").textContent = "You'll start with " + fmt(d.start) + " coins.";
-    $("me").hidden = !pid;
+    $("me").hidden = !pid || ended;
     if (pid) {
       $("meName").textContent = nameOf(pid);
       $("meCoins").textContent = fmt(d.coins[pid]);
@@ -409,7 +459,7 @@
       nm.appendChild(small);
       var bal = document.createElement("div"); bal.className = "bal"; bal.textContent = fmt(d.coins[p.id]);
       li.appendChild(nm); li.appendChild(bal);
-      if (S.hostToken && d.pot > 0) {
+      if (S.hostToken && d.pot > 0 && !ended) {
         var w = document.createElement("button"), key = "win:" + p.id;
         w.textContent = armed(key) ? "Confirm" : "Won pot";
         if (armed(key)) w.className = "armed";
@@ -451,6 +501,39 @@
       rl.appendChild(li);
     });
     $("roundEmpty").hidden = ps.length > 0;
+
+    $("potCard").hidden = ended;
+    $("shareRow").hidden = ended;
+    $("roundWrap").hidden = ended;
+    $("endRow").hidden = !(S.hostToken && !ended);
+    $("endNote").hidden = !(S.hostToken && !ended && d.pot > 0);
+    $("endBtn").textContent = armed("end") ? "Tap again to end the game" : "End game and settle up";
+    $("endBtn").classList.toggle("armed", armed("end"));
+    $("over").hidden = !ended;
+    if (ended) {
+      var tr = settle(d.net, ps);
+      $("overNote").textContent = tr.length ? "Here is who pays whom to settle up." : "Everyone finished even. Nobody owes anything.";
+      var owes = $("owes"); owes.textContent = "";
+      tr.forEach(function (t) {
+        var li = document.createElement("li"); li.className = "o";
+        var txt = document.createElement("div"); txt.className = "txt";
+        var a = document.createElement("b"); a.textContent = nameOf(t.from);
+        var c = document.createElement("b"); c.textContent = nameOf(t.to);
+        txt.appendChild(a); txt.appendChild(document.createTextNode(" pays ")); txt.appendChild(c);
+        var amt = document.createElement("div"); amt.className = "amt"; amt.textContent = fmt(t.amt);
+        li.appendChild(txt); li.appendChild(amt); owes.appendChild(li);
+      });
+      var fin = $("final"); fin.textContent = "";
+      ps.slice().sort(function (x, y) { return num(d.net[y.id]) - num(d.net[x.id]); }).forEach(function (p) {
+        var n = num(d.net[p.id]);
+        var li = document.createElement("li");
+        var nm = document.createElement("span"); nm.textContent = p.name + (p.id === pid ? " (you)" : "");
+        var v = document.createElement("span");
+        v.className = n > 0 ? "pos" : n < 0 ? "neg" : "zero";
+        v.textContent = (n > 0 ? "+" : "") + fmt(n);
+        li.appendChild(nm); li.appendChild(v); fin.appendChild(li);
+      });
+    }
   }
 
   /* ---------- start ---------- */
@@ -473,6 +556,7 @@
     });
     $("rebuyBtn").addEventListener("click", function () { tap("rebuy", buyMore); });
     $("shareBtn").addEventListener("click", shareInvite);
+    $("endBtn").addEventListener("click", function () { tap("end", endGame); });
     $("leaveBtn").addEventListener("click", leaveRoom);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
     setInterval(function () { if (S.code && !document.hidden) poll(); }, 2000);
