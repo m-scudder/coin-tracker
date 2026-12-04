@@ -54,6 +54,8 @@
   input { width: 100%; padding: 0 14px; background: rgba(0,0,0,.25); color: var(--ink); border: 1px solid var(--line); font-size: 16px; }
   input::placeholder { color: rgba(243,239,226,.4); }
   input.codein { text-transform: uppercase; letter-spacing: 6px; text-align: center; font-weight: 700; font-size: 22px; }
+  #quick { flex-wrap: wrap; }
+  #quick button { flex: 1 0 28%; }
   .small button { min-height: 40px; font-size: 14px; }
   .linkbtn { background: none; border: none; color: var(--muted); min-height: 0; padding: 4px 0; text-decoration: underline; font-size: 14px; flex: none; }
 
@@ -139,6 +141,7 @@
       <div class="row" id="quick">
         <button data-amt="5">+5</button>
         <button data-amt="10">+10</button>
+        <button data-amt="20">+20</button>
         <button data-amt="50">+50</button>
         <button data-amt="100">+100</button>
         <button data-amt="500">+500</button>
