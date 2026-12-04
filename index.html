@@ -6,89 +6,100 @@
 <title>Coin Tracker</title>
 <style>
   :root {
-    --felt: #0f3d2e;
-    --felt-2: #144d3a;
-    --ink: #f3efe2;
-    --muted: #a9c2b6;
-    --gold: #e8b93c;
-    --gold-ink: #2a1f00;
-    --line: rgba(255,255,255,.14);
-    --danger: #e0674f;
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --ink: #111111;
+    --muted: #666666;
+    --line: #d4d4d4;
+    --fill: #f3f3f3;
+    --btn: #111111;
+    --btn-ink: #ffffff;
+    --danger: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111111;
+      --ink: #eeeeee;
+      --muted: #999999;
+      --line: #333333;
+      --fill: #1c1c1c;
+      --btn: #eeeeee;
+      --btn-ink: #111111;
+      --danger: #e5584a;
+    }
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--felt); color: var(--ink); }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
   body { font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
   main { max-width: 520px; margin: 0 auto; padding: 20px 16px 48px; }
-  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: .2px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 26px 0 10px; font-weight: 600; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  h2 { font-size: 13px; color: var(--muted); margin: 26px 0 8px; font-weight: 600; }
   .sub { color: var(--muted); font-size: 14px; margin: 0; min-height: 20px; }
   section { margin-top: 16px; }
   [hidden] { display: none !important; }
 
   .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .codebox { text-align: right; flex: none; }
-  .codebox .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; }
-  .codebox .code { font-size: 28px; font-weight: 800; letter-spacing: 5px; color: var(--gold); line-height: 1.05; margin-right: -5px; }
+  .codebox .lbl { color: var(--muted); font-size: 12px; }
+  .codebox .code { font: 600 24px/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 2px; }
 
-  .pot { display: flex; align-items: center; gap: 16px; background: var(--felt-2); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
-  .coin { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--gold); border: 4px dashed rgba(42,31,0,.55); box-shadow: inset 0 0 0 4px var(--gold), 0 2px 0 rgba(0,0,0,.3); }
-  .pot .lbl { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; }
-  .pot .num { font-size: 40px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .pot { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+  .pot .lbl { color: var(--muted); font-size: 13px; }
+  .pot .num { font-size: 36px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 
-  .card { background: var(--felt-2); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
   .card + .card { margin-top: 12px; }
-  .card h3 { margin: 0 0 4px; font-size: 17px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
   .mine { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-  .mine .who { font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+  .mine .who { font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
   .mine .stat { text-align: right; color: var(--muted); font-size: 13px; }
-  .mine .stat b { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .mine .stat b { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
 
   .row { display: flex; gap: 8px; margin-top: 8px; }
   .row > * { flex: 1; min-width: 0; }
-  button, input { font: inherit; border-radius: 12px; min-height: 46px; }
-  button { background: rgba(255,255,255,.08); color: var(--ink); border: 1px solid var(--line); padding: 0 12px; cursor: pointer; }
-  button:active { transform: translateY(1px); }
-  button.primary { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); font-weight: 700; }
+  button, input { font: inherit; border-radius: 6px; min-height: 46px; }
+  button { background: var(--fill); color: var(--ink); border: 1px solid var(--line); padding: 0 12px; cursor: pointer; }
+  button:active { opacity: .7; }
+  button.primary { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); font-weight: 600; }
   button.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  button.warn { color: var(--danger); }
+  button.warn.armed { color: #fff; }
   button:disabled { opacity: .4; cursor: default; }
-  input { width: 100%; padding: 0 14px; background: rgba(0,0,0,.25); color: var(--ink); border: 1px solid var(--line); font-size: 16px; }
-  input::placeholder { color: rgba(243,239,226,.4); }
-  input.codein { text-transform: uppercase; letter-spacing: 6px; text-align: center; font-weight: 700; font-size: 22px; }
+  input { width: 100%; padding: 0 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); font-size: 16px; }
+  input::placeholder { color: var(--muted); }
+  input.codein { text-transform: uppercase; letter-spacing: 4px; text-align: center; font: 600 20px ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   #quick { flex-wrap: wrap; }
   #quick button { flex: 1 0 28%; }
   .small button { min-height: 40px; font-size: 14px; }
   .linkbtn { background: none; border: none; color: var(--muted); min-height: 0; padding: 4px 0; text-decoration: underline; font-size: 14px; flex: none; }
 
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  li.p { display: flex; align-items: center; gap: 10px; background: var(--felt-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 12px 14px; }
-  li.p.me { border-color: var(--gold); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li.p { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 10px 10px 12px; }
+  li.p.me, li.r.me { border-color: var(--ink); }
   li.p .nm { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
   li.p .nm small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
-  li.p .bal { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  li.p button { flex: none; min-height: 38px; font-size: 13px; padding: 0 10px; }
-  li.r { display: flex; align-items: center; gap: 10px; background: var(--felt-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
-  li.r.me { border-color: var(--gold); }
+  li.p .bal { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  li.p button { flex: none; min-height: 36px; font-size: 13px; padding: 0 10px; }
+  li.r { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
   li.r .nm { flex: 0 0 34%; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
   li.r .ent { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  li.r .ent span { background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  li.r .ent span { background: var(--fill); border-radius: 4px; padding: 1px 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
   li.r .ent em { color: var(--muted); font-style: normal; font-size: 14px; }
-  li.r .tot { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  li.o { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  li.r .tot { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  li.o { display: flex; align-items: center; gap: 10px; background: var(--fill); border-radius: 6px; padding: 12px 14px; }
   li.o .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  li.o .amt { font-size: 22px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+  li.o .amt { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
   ul.fin { gap: 0; }
   ul.fin li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
-  ul.fin .pos { color: #8fe0a8; font-weight: 700; font-variant-numeric: tabular-nums; }
-  ul.fin .neg { color: #ff9c88; font-weight: 700; font-variant-numeric: tabular-nums; }
+  ul.fin .pos, ul.fin .neg { font-weight: 600; font-variant-numeric: tabular-nums; }
   ul.fin .zero { color: var(--muted); font-variant-numeric: tabular-nums; }
-  button.warn { color: #ffd2c8; }
   ul.log { gap: 0; }
   ul.log li { padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
   ul.log li b { color: var(--ink); font-weight: 600; }
   .empty { color: var(--muted); font-size: 14px; }
-  .banner { background: rgba(224,103,79,.18); border: 1px solid rgba(224,103,79,.5); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+  .banner { background: var(--fill); border: 1px solid var(--danger); border-radius: 6px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
   .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
-  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #000; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: 90vw; z-index: 10; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 6px; font-size: 14px; max-width: 90vw; z-index: 10; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
 </style>
 </head>
@@ -127,7 +138,6 @@
   <!-- ===== Inside a game ===== -->
   <div id="room" hidden>
     <section class="pot" id="potCard">
-      <div class="coin" aria-hidden="true"></div>
       <div>
         <div class="lbl">Pot</div>
         <div class="num" id="pot">0</div>
