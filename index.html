@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin Tracker</title>
+<style>
+  :root {
+    --felt: #0f3d2e;
+    --felt-2: #144d3a;
+    --ink: #f3efe2;
+    --muted: #a9c2b6;
+    --gold: #e8b93c;
+    --gold-ink: #2a1f00;
+    --line: rgba(255,255,255,.14);
+    --danger: #e0674f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--felt); color: var(--ink); }
+  body { font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: .2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 26px 0 10px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; min-height: 20px; }
+  section { margin-top: 16px; }
+  [hidden] { display: none !important; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .codebox { text-align: right; flex: none; }
+  .codebox .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; }
+  .codebox .code { font-size: 28px; font-weight: 800; letter-spacing: 5px; color: var(--gold); line-height: 1.05; margin-right: -5px; }
+
+  .pot { display: flex; align-items: center; gap: 16px; background: var(--felt-2); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .coin { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--gold); border: 4px dashed rgba(42,31,0,.55); box-shadow: inset 0 0 0 4px var(--gold), 0 2px 0 rgba(0,0,0,.3); }
+  .pot .lbl { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; }
+  .pot .num { font-size: 40px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+
+  .card { background: var(--felt-2); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card + .card { margin-top: 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; }
+  .mine { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .mine .who { font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+  .mine .stat { text-align: right; color: var(--muted); font-size: 13px; }
+  .mine .stat b { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+  button, input { font: inherit; border-radius: 12px; min-height: 46px; }
+  button { background: rgba(255,255,255,.08); color: var(--ink); border: 1px solid var(--line); padding: 0 12px; cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); font-weight: 700; }
+  button.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  input { width: 100%; padding: 0 14px; background: rgba(0,0,0,.25); color: var(--ink); border: 1px solid var(--line); font-size: 16px; }
+  input::placeholder { color: rgba(243,239,226,.4); }
+  input.codein { text-transform: uppercase; letter-spacing: 6px; text-align: center; font-weight: 700; font-size: 22px; }
+  .small button { min-height: 40px; font-size: 14px; }
+  .linkbtn { background: none; border: none; color: var(--muted); min-height: 0; padding: 4px 0; text-decoration: underline; font-size: 14px; flex: none; }
+
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li.p { display: flex; align-items: center; gap: 10px; background: var(--felt-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 12px 14px; }
+  li.p.me { border-color: var(--gold); }
+  li.p .nm { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  li.p .nm small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+  li.p .bal { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  li.p button { flex: none; min-height: 38px; font-size: 13px; padding: 0 10px; }
+  li.r { display: flex; align-items: center; gap: 10px; background: var(--felt-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+  li.r.me { border-color: var(--gold); }
+  li.r .nm { flex: 0 0 34%; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  li.r .ent { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  li.r .ent span { background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  li.r .ent em { color: var(--muted); font-style: normal; font-size: 14px; }
+  li.r .tot { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  ul.log { gap: 0; }
+  ul.log li { padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  ul.log li b { color: var(--ink); font-weight: 600; }
+  .empty { color: var(--muted); font-size: 14px; }
+  .banner { background: rgba(224,103,79,.18); border: 1px solid rgba(224,103,79,.5); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #000; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: 90vw; z-index: 10; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <header>
+      <h1>Coin Tracker</h1>
+      <p class="sub" id="status">Loading…</p>
+    </header>
+    <div class="codebox" id="codebox" hidden>
+      <div class="lbl">Game code</div>
+      <div class="code" id="codeShow"></div>
+    </div>
+  </div>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <!-- ===== Landing: join with a code, or host a new game ===== -->
+  <div id="landing" hidden>
+    <section class="card">
+      <h3>Join a game</h3>
+      <label for="codeIn">Enter the 5-letter code</label>
+      <input id="codeIn" class="codein" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ABCDE">
+      <div class="row"><button class="primary" id="joinCodeBtn">Join</button></div>
+    </section>
+    <section class="card">
+      <h3>Host a new game</h3>
+      <label for="startIn">Starting coins for each player</label>
+      <input id="startIn" type="number" inputmode="numeric" min="1" value="1000">
+      <div class="row"><button id="createBtn">Create game</button></div>
+      <p class="note">You'll get a code to share with your friends.</p>
+    </section>
+  </div>
+
+  <!-- ===== Inside a game ===== -->
+  <div id="room" hidden>
+    <section class="pot">
+      <div class="coin" aria-hidden="true"></div>
+      <div>
+        <div class="lbl">Pot</div>
+        <div class="num" id="pot">0</div>
+      </div>
+    </section>
+    <div class="row small"><button id="shareBtn">Share invite link</button></div>
+
+    <section class="card" id="join" hidden>
+      <label for="name" style="margin-top:0">Your name</label>
+      <input id="name" maxlength="20" autocomplete="off" placeholder="e.g. Rahul">
+      <div class="row"><button class="primary" id="joinBtn">Sit down</button></div>
+      <p class="note" id="joinNote"></p>
+    </section>
+
+    <section class="card" id="me" hidden>
+      <div class="mine">
+        <div class="who" id="meName"></div>
+        <div class="stat">Coins <b id="meCoins">0</b><br>You put in <b id="meIn">0</b></div>
+      </div>
+      <div class="row" id="quick">
+        <button data-amt="10">+10</button>
+        <button data-amt="50">+50</button>
+        <button data-amt="100">+100</button>
+        <button data-amt="500">+500</button>
+      </div>
+      <div class="row">
+        <input id="amt" type="number" inputmode="numeric" min="1" placeholder="Amount">
+        <button class="primary" id="addBtn">Put in pot</button>
+      </div>
+      <div class="row small">
+        <button id="allBtn">All my coins</button>
+        <button id="rebuyBtn"></button>
+      </div>
+      <p class="note">Coins put in the pot can't be taken back.</p>
+    </section>
+
+    <h2>Players</h2>
+    <ul id="players"></ul>
+    <p class="empty" id="empty" hidden>Nobody has sat down yet.</p>
+
+    <h2>Activity</h2>
+    <ul id="log" class="log"></ul>
+    <p class="empty" id="logEmpty" hidden>Nothing yet.</p>
+
+    <h2>This round</h2>
+    <ul id="round"></ul>
+    <p class="empty" id="roundEmpty" hidden>Nobody has put anything in yet.</p>
+
+    <div class="row" style="margin-top:24px"><button class="linkbtn" id="leaveBtn">Switch to another game</button></div>
+  </div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  var API = "https://nfgwwiosfszlknbuusba.supabase.co/rest/v1/rpc/";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mZ3d3aW9zZnN6bGtuYnV1c2JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNzc1NTAsImV4cCI6MjExMTk1MzU1MH0.2yS0ED6HV0ki0YPWwYBq_9EY-mwZ7KBz0mMfMszxO-A";
+  var CODE_LEN = 5;
+
+  var S = { code: null, state: null, seat: null, hostToken: null, ready: false, online: true, busy: false, confirm: null };
+  var mem = {}, toastTimer = null, confirmTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function num(v) { v = Number(v); return isFinite(v) ? Math.floor(v) : 0; }
+  function fmt(n) { return num(n).toLocaleString(); }
+  function cleanCode(v) { return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LEN); }
+
+  function store(k, v) {
+    try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    if (v == null) delete mem[k]; else mem[k] = v;
+  }
+  function load(k) {
+    try { var v = localStorage.getItem(k); if (v != null) return v; } catch (e) {}
+    return mem[k] == null ? null : mem[k];
+  }
+
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 3500);
+  }
+  var MSG = {
+    no_game: "No game with that code.",
+    game_full: "This game is full (20 players).",
+    no_coins: "You have no coins left.",
+    not_authorized: "This phone isn't recognised for that seat. Reload and sit down again with your name.",
+    bad_name: "Pick a name (1 to 20 characters).",
+    bad_start: "Starting coins must be between 1 and 1,000,000,000.",
+    bad_amount: "Enter a valid amount.",
+    empty_pot: "The pot is empty.",
+    no_player: "That player isn't at the table."
+  };
+  function errMsg(e) { return MSG[e && e.code] || "Couldn't reach the game. Check your internet and try again."; }
+
+  /* ---------- talking to the database (only through its safe functions) ---------- */
+  function rpc(name, args) {
+    return fetch(API + name, {
+      method: "POST",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(args || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (!r.ok) { var err = new Error((j && j.message) || ("http " + r.status)); err.code = (j && j.message) || ""; throw err; }
+        return j;
+      });
+    });
+  }
+
+  function poll() {
+    if (!S.code || S.busy) return Promise.resolve();
+    S.busy = true;
+    var code = S.code;
+    return rpc("get_state", { p_code: code }).then(function (st) {
+      if (S.code !== code) return;
+      S.state = st; S.online = true;
+    }).catch(function () { S.online = false; }).then(function () {
+      S.busy = false; S.ready = true; render();
+    });
+  }
+
+  function act(name, args, after) {
+    return rpc(name, args).then(function (res) {
+      if (after) after(res);
+      return poll();
+    }).catch(function (e) { toast(errMsg(e)); });
+  }
+
+  /* ---------- numbers: everything is worked out from the add-only records ---------- */
+  function derive() {
+    var out = { coins: {}, inPot: {}, pot: 0, entries: {}, start: 0 };
+    var st = S.state;
+    if (!st || !st.game) return out;
+    out.start = num(st.game.start_coins);
+    var won = {}, put = {}, buy = {};
+    (st.payouts || []).forEach(function (p) { won[p.winner_id] = (won[p.winner_id] || 0) + num(p.amount); });
+    (st.deposits || []).forEach(function (d) {
+      put[d.player_id] = (put[d.player_id] || 0) + num(d.amount);
+      if (!d.paid) {
+        out.inPot[d.player_id] = (out.inPot[d.player_id] || 0) + num(d.amount);
+        (out.entries[d.player_id] = out.entries[d.player_id] || []).push(num(d.amount));
+        out.pot += num(d.amount);
+      }
+    });
+    (st.buyins || []).forEach(function (b) { buy[b.player_id] = (buy[b.player_id] || 0) + num(b.amount); });
+    (st.players || []).forEach(function (p) {
+      out.coins[p.id] = out.start + (buy[p.id] || 0) - (put[p.id] || 0) + (won[p.id] || 0);
+    });
+    return out;
+  }
+  function players() { return (S.state && S.state.players) || []; }
+  function myId() {
+    if (!S.seat) return null;
+    for (var i = 0, ps = players(); i < ps.length; i++) if (ps[i].id === S.seat.pid) return S.seat.pid;
+    return null;
+  }
+
+  /* ---------- actions ---------- */
+  function putInPot(amount) {
+    amount = num(amount);
+    if (amount <= 0) { toast("Enter an amount first."); return; }
+    var pid = myId(); if (!pid) return;
+    act("put_in", { p_code: S.code, p_player: pid, p_token: S.seat.token, p_amount: amount }, function (res) {
+      if (res && num(res.amount) < amount) toast("You only had " + fmt(res.amount) + " left, so that went in.");
+    });
+  }
+  function buyMore() {
+    var pid = myId(); if (!pid) return;
+    act("buy_more", { p_code: S.code, p_player: pid, p_token: S.seat.token });
+  }
+  function awardPot(winnerId) {
+    if (!S.hostToken) return;
+    act("award", { p_code: S.code, p_host_token: S.hostToken, p_winner: winnerId });
+  }
+  function sitDown() {
+    var name = $("name").value.trim().slice(0, 20);
+    if (!name) { toast("Type your name first."); return; }
+    rpc("join_game", { p_code: S.code, p_name: name, p_host_token: S.hostToken || null }).then(function (res) {
+      S.seat = { pid: res.player_id, token: res.player_token };
+      store("coin-seat-" + S.code, JSON.stringify(S.seat));
+      return poll();
+    }).catch(function (e) { toast(errMsg(e)); });
+  }
+
+  /* ---------- game rooms ---------- */
+  function setHash(code) {
+    try { history.replaceState(null, "", code ? "#game-" + code : location.pathname + location.search); } catch (e) {}
+  }
+  function enterRoom(code) {
+    S.code = code; S.state = null; S.ready = false; S.confirm = null;
+    S.seat = null; S.hostToken = load("coin-host-" + code);
+    try { S.seat = JSON.parse(load("coin-seat-" + code) || "null"); } catch (e) { S.seat = null; }
+    store("coin-last", code); setHash(code);
+    render(); poll();
+  }
+  function leaveRoom() {
+    S.code = null; S.state = null; S.seat = null; S.hostToken = null; S.ready = false;
+    store("coin-last", null); setHash(null); render();
+  }
+
+  function joinByCode() {
+    var code = cleanCode($("codeIn").value);
+    if (code.length !== CODE_LEN) { toast("Enter the " + CODE_LEN + "-letter code."); return; }
+    rpc("get_state", { p_code: code }).then(function (st) {
+      if (!st || !st.game) { toast(MSG.no_game); return; }
+      enterRoom(code);
+    }).catch(function (e) { toast(errMsg(e)); });
+  }
+  function createGame() {
+    var start = num($("startIn").value);
+    if (start <= 0) { toast("Starting coins must be more than 0."); return; }
+    rpc("create_game", { p_start: start }).then(function (res) {
+      store("coin-host-" + res.code, res.host_token);
+      enterRoom(res.code);
+    }).catch(function (e) { toast(errMsg(e)); });
+  }
+  function shareInvite() {
+    var url = location.href.split("#")[0] + "#game-" + S.code;
+    var text = "Join our coin game. Code: " + S.code;
+    if (navigator.share) {
+      navigator.share({ title: "Coin Tracker", text: text, url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text + " " + url).then(function () { toast("Invite link copied."); }, function () { toast(url); });
+    } else { toast(url); }
+  }
+
+  /* ---------- tap twice to confirm ---------- */
+  function armed(key) { return S.confirm === key; }
+  function tap(key, action) {
+    if (armed(key)) { clearTimeout(confirmTimer); S.confirm = null; render(); action(); }
+    else {
+      S.confirm = key; render();
+      clearTimeout(confirmTimer);
+      confirmTimer = setTimeout(function () { S.confirm = null; render(); }, 3000);
+    }
+  }
+
+  /* ---------- screen ---------- */
+  function nameOf(pid) {
+    var ps = players();
+    for (var i = 0; i < ps.length; i++) if (ps[i].id === pid) return ps[i].name;
+    return "Someone";
+  }
+
+  function render() {
+    var status = $("status"), banner = $("banner");
+    var inGame = !!S.code;
+    $("landing").hidden = inGame;
+    $("room").hidden = true;
+    $("codebox").hidden = !inGame;
+    banner.hidden = S.online;
+    if (!S.online) banner.textContent = "Can't reach the game right now. Retrying…";
+
+    if (!inGame) { status.textContent = "Host a game or join with a code"; return; }
+    $("codeShow").textContent = S.code;
+
+    if (!S.ready) { status.textContent = "Loading game…"; return; }
+    if (!S.state || !S.state.game) {
+      status.textContent = "No game with this code.";
+      $("landing").hidden = false; $("codebox").hidden = true; return;
+    }
+    $("room").hidden = false;
+
+    var d = derive(), ps = players(), pid = myId();
+    status.textContent = ps.length + (ps.length === 1 ? " player" : " players") + (S.hostToken ? " · you're the host" : "");
+    $("pot").textContent = fmt(d.pot);
+
+    $("join").hidden = !!pid;
+    $("joinNote").textContent = "You'll start with " + fmt(d.start) + " coins.";
+    $("me").hidden = !pid;
+    if (pid) {
+      $("meName").textContent = nameOf(pid);
+      $("meCoins").textContent = fmt(d.coins[pid]);
+      $("meIn").textContent = fmt(d.inPot[pid] || 0);
+      $("rebuyBtn").textContent = armed("rebuy") ? "Tap to confirm" : "+ " + fmt(d.start) + " more coins";
+      $("rebuyBtn").classList.toggle("armed", armed("rebuy"));
+    }
+
+    var list = $("players"); list.textContent = "";
+    ps.forEach(function (p) {
+      var li = document.createElement("li"); li.className = "p" + (p.id === pid ? " me" : "");
+      var nm = document.createElement("div"); nm.className = "nm";
+      nm.textContent = p.name + (p.id === pid ? " (you)" : "") + (p.is_host ? " ★" : "");
+      var small = document.createElement("small");
+      small.textContent = d.inPot[p.id] ? fmt(d.inPot[p.id]) + " in pot" : "";
+      nm.appendChild(small);
+      var bal = document.createElement("div"); bal.className = "bal"; bal.textContent = fmt(d.coins[p.id]);
+      li.appendChild(nm); li.appendChild(bal);
+      if (S.hostToken && d.pot > 0) {
+        var w = document.createElement("button"), key = "win:" + p.id;
+        w.textContent = armed(key) ? "Confirm" : "Won pot";
+        if (armed(key)) w.className = "armed";
+        w.addEventListener("click", function () { tap(key, function () { awardPot(p.id); }); });
+        li.appendChild(w);
+      }
+      list.appendChild(li);
+    });
+    $("empty").hidden = ps.length > 0;
+
+    var ev = [], st = S.state;
+    (st.deposits || []).forEach(function (x) { ev.push({ t: num(x.t), k: "d", pid: x.player_id, amt: x.amount }); });
+    (st.payouts || []).forEach(function (x) { ev.push({ t: num(x.t), k: "w", pid: x.winner_id, amt: x.amount }); });
+    (st.buyins || []).forEach(function (x) { ev.push({ t: num(x.t), k: "b", pid: x.player_id, amt: x.amount }); });
+    ev.sort(function (a, b) { return b.t - a.t; });
+    var log = $("log"); log.textContent = "";
+    ev.slice(0, 12).forEach(function (e) {
+      var li = document.createElement("li"), b = document.createElement("b");
+      b.textContent = nameOf(e.pid); li.appendChild(b);
+      li.appendChild(document.createTextNode(
+        e.k === "d" ? " put " + fmt(e.amt) + " in the pot" :
+        e.k === "w" ? " won the pot of " + fmt(e.amt) :
+        " bought " + fmt(e.amt) + " more coins"));
+      log.appendChild(li);
+    });
+    $("logEmpty").hidden = ev.length > 0;
+
+    var rl = $("round"); rl.textContent = "";
+    ps.forEach(function (p) {
+      var es = d.entries[p.id] || [];
+      var li = document.createElement("li"); li.className = "r" + (p.id === pid ? " me" : "");
+      var nm = document.createElement("div"); nm.className = "nm";
+      nm.textContent = p.name + (p.id === pid ? " (you)" : "");
+      var ent = document.createElement("div"); ent.className = "ent";
+      if (es.length === 0) { var none = document.createElement("em"); none.textContent = "nothing yet"; ent.appendChild(none); }
+      es.forEach(function (a) { var c = document.createElement("span"); c.textContent = fmt(a); ent.appendChild(c); });
+      var tot = document.createElement("div"); tot.className = "tot"; tot.textContent = fmt(d.inPot[p.id] || 0);
+      li.appendChild(nm); li.appendChild(ent); li.appendChild(tot);
+      rl.appendChild(li);
+    });
+    $("roundEmpty").hidden = ps.length > 0;
+  }
+
+  /* ---------- start ---------- */
+  function wire() {
+    $("joinCodeBtn").addEventListener("click", joinByCode);
+    $("codeIn").addEventListener("input", function () { this.value = cleanCode(this.value); });
+    $("codeIn").addEventListener("keydown", function (e) { if (e.key === "Enter") joinByCode(); });
+    $("createBtn").addEventListener("click", createGame);
+    $("joinBtn").addEventListener("click", sitDown);
+    $("name").addEventListener("keydown", function (e) { if (e.key === "Enter") sitDown(); });
+    Array.prototype.forEach.call($("quick").querySelectorAll("button"), function (b) {
+      b.addEventListener("click", function () { putInPot(b.getAttribute("data-amt")); });
+    });
+    $("addBtn").addEventListener("click", function () {
+      var v = num($("amt").value); putInPot(v); if (v > 0) $("amt").value = "";
+    });
+    $("amt").addEventListener("keydown", function (e) { if (e.key === "Enter") $("addBtn").click(); });
+    $("allBtn").addEventListener("click", function () {
+      var pid = myId(); if (pid) putInPot(num(derive().coins[pid]));
+    });
+    $("rebuyBtn").addEventListener("click", function () { tap("rebuy", buyMore); });
+    $("shareBtn").addEventListener("click", shareInvite);
+    $("leaveBtn").addEventListener("click", leaveRoom);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+    setInterval(function () { if (S.code && !document.hidden) poll(); }, 2000);
+  }
+
+  function init() {
+    wire(); render();
+    var fromHash = null;
+    try { var m = new RegExp("^#game-([A-Za-z0-9]{" + CODE_LEN + "})$").exec(location.hash || ""); if (m) fromHash = m[1].toUpperCase(); } catch (e) {}
+    var code = fromHash || load("coin-last");
+    if (!code || code.length !== CODE_LEN) return;
+    rpc("get_state", { p_code: code }).then(function (st) {
+      if (st && st.game) enterRoom(code); else { store("coin-last", null); render(); }
+    }).catch(function () { S.online = false; render(); });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
